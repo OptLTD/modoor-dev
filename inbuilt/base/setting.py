@@ -102,7 +102,7 @@ def save_settings(
 def default_map_settings() -> dict[str, str]:
     """地图地址搜索配置：一个供应商 + 两个 Token。
 
-    - 天地图：token1 = 浏览器 Key（优先），token2 = 服务端 Key（兜底）。
+    - 天地图：token1 = 浏览器 Key，token2 = 服务端 Key（地址搜索只用 token2）。
     - 高德 / 百度 / Google：只使用 token1。
     """
     return {"provider": "tianditu", "token1": "", "token2": ""}

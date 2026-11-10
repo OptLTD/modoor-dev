@@ -178,10 +178,15 @@ def _get_json(url: str, params: dict[str, Any], *, provider: str) -> dict[str, A
     return data
 
 
-def _token(settings: dict[str, str]) -> str:
-    # 天地图浏览器 Key 通常也可调 Web 服务接口；服务端 Key 只绑出口 IP，
-    # 未备案时反而会 301013，因此地址搜索优先 token1（浏览器 Key）。
-    return str(settings.get("token1") or settings.get("token2") or "").strip()
+def _provider_token(settings: dict[str, str], provider: str) -> str:
+    """服务端使用的 Key。
+
+    天地图必须使用服务端 Key（token2）；其他供应商只有一个 Key（token1）。
+    不再回退到天地图的浏览器 Key。
+    """
+    if (provider or "").strip().lower() == "tianditu":
+        return str(settings.get("token2") or "").strip()
+    return str(settings.get("token1") or "").strip()
 
 
 def _configured_provider(settings: dict[str, str]) -> str:
@@ -192,14 +197,14 @@ def _configured_provider(settings: dict[str, str]) -> str:
 def provider_config(settings: dict[str, str]) -> dict[str, Any]:
     """Public, key-free map configuration for the browser."""
     chosen = _configured_provider(settings)
-    token = _token(settings)
+    token = _provider_token(settings, chosen)
     return {
         "provider": chosen,
         "providers": [
             {
                 "id": p,
                 "label": PROVIDER_LABELS[p],
-                "configured": bool(chosen == p and token),
+                "configured": bool(chosen == p and _provider_token(settings, p)),
             }
             for p in PROVIDERS
         ],
@@ -227,11 +232,12 @@ def _resolve_provider(name: str, settings: dict[str, str]) -> tuple[str, str]:
             "map_not_configured",
             f"{PROVIDER_LABELS[provider]}尚未配置（全局设置当前为 {current}）",
         )
-    token = _token(settings)
+    token = _provider_token(settings, provider)
     if not token:
+        label = "服务端 Token" if provider == "tianditu" else "Token"
         raise AppError(
             "map_not_configured",
-            f"{PROVIDER_LABELS[provider]}尚未填写 Token",
+            f"{PROVIDER_LABELS[provider]}尚未填写{label}",
         )
     return provider, token
 
@@ -604,8 +610,8 @@ def static_map(
 ) -> tuple[bytes, str]:
     """Render a marker map for ``lat,lng`` through the configured provider.
 
-    Keys stay on the server. 天地图 同样会依次尝试 token1 / token2：浏览器 Key
-    不能用于服务端静态图，服务端 Key 往往才是可用的那个。
+    Keys stay on the server. 天地图只使用服务端 Key（token2），不会回退到
+    浏览器 Key。
     """
     if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
         raise AppError("map_static_failed", "坐标超出范围")
@@ -613,40 +619,7 @@ def static_map(
     zoom = max(1, min(int(zoom or 15), 18))
     width = max(64, min(int(width or 640), 1024))
     height = max(64, min(int(height or 360), 1024))
-    if provider != "tianditu":
-        return _fetch_static(provider, token, lat, lng, zoom, width, height)
-    keys = [token]
-    alt = str(settings.get("token2") or "").strip()
-    if alt and alt not in keys:
-        keys.append(alt)
-    error: AppError | None = None
-    for key in keys:
-        try:
-            return _fetch_static(provider, key, lat, lng, zoom, width, height)
-        except AppError as exc:
-            error = exc
-    if error is not None:
-        raise error
-    raise AppError("map_static_failed", "静态地图失败")
-
-
-def _tianditu_search_any(
-    query: str, keys: list[str], limit: int, region: str
-) -> list[dict[str, Any]]:
-    """Try token1, then token2.
-
-    天地图浏览器 Key 只能从浏览器域名调用，服务端直连会 301012；服务端 Key
-    又可能未备案。两个 Key 都配了就依次尝试，避免其中一个失效时整条搜索失败。
-    """
-    error: AppError | None = None
-    for key in keys:
-        try:
-            return _tianditu_search(query, key, limit, region)
-        except AppError as exc:
-            error = exc
-    if error is not None:
-        raise error
-    return []
+    return _fetch_static(provider, token, lat, lng, zoom, width, height)
 
 
 _ADAPTERS: dict[str, Callable[[str, str, int, str], list[dict[str, Any]]]] = {
@@ -677,14 +650,7 @@ def search_address(
     resolved, token = _resolve_provider(provider, settings)
     count = max(1, min(int(limit or 8), 20))
     area = (region or "").strip()
-    if resolved == "tianditu":
-        keys = [token]
-        alt = str(settings.get("token2") or "").strip()
-        if alt and alt not in keys:
-            keys.append(alt)
-        results = _tianditu_search_any(q, keys, count, area)
-    else:
-        results = _ADAPTERS[resolved](q, token, count, area)
+    results = _ADAPTERS[resolved](q, token, count, area)
     return {
         "query": q,
         "provider": resolved,

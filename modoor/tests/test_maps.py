@@ -12,7 +12,9 @@ from modoor.core.errors import AppError
 
 
 def _settings(
-    provider: str = "tianditu", token1: str = "token", token2: str = ""
+    provider: str = "tianditu",
+    token1: str = "browser-key",
+    token2: str = "server-key",
 ) -> dict[str, str]:
     return {"provider": provider, "token1": token1, "token2": token2}
 
@@ -87,12 +89,19 @@ def test_provider_config_without_token_is_unconfigured():
     assert not any(p["configured"] for p in cfg["providers"])
 
 
-def test_search_without_token_fails_clearly():
+def test_provider_config_tianditu_requires_server_token():
+    cfg = maps.provider_config(_settings("tianditu", token1="browser-key", token2=""))
+
+    assert cfg["configured"] is False
+    assert not any(p["configured"] for p in cfg["providers"])
+
+
+def test_search_without_server_token_fails_clearly():
     with pytest.raises(AppError) as err:
-        maps.search_address("连云港站", _settings("tianditu", ""))
+        maps.search_address("连云港站", _settings("tianditu", token2=""))
 
     assert err.value.code == "map_not_configured"
-    assert "Token" in str(err.value)
+    assert "服务端 Token" in str(err.value)
 
 
 def test_provider_override_must_match_global_setting():
@@ -217,29 +226,22 @@ def test_tianditu_reverse_geocode_returns_full_address(monkeypatch):
     assert hit["address"] == "江苏省泰州市靖江市靖城街道建安路4"
 
 
-def test_tianditu_tries_token2_when_token1_is_browser_only(monkeypatch):
+def test_tianditu_search_uses_server_token_only(monkeypatch):
     used: list[str] = []
 
     def get(url, params=None, **kwargs):
-        _ = kwargs
-        tk = str((params or {}).get("tk") or "")
-        used.append(tk)
-        if tk == "browser-key":
-            return _Resp({"code": 301012}, status_code=403)
-        if url.endswith("/v2/search"):
-            return _Resp(
-                {
-                    "pois": [
-                        {
-                            "name": "连云港站",
-                            "address": "人民东路",
-                            "lonlat": "119.221,34.607",
-                        }
-                    ]
-                }
-            )
+        _ = (url, kwargs)
+        used.append(str((params or {}).get("tk") or ""))
         return _Resp(
-            {"result": {"formatted_address": "江苏省连云港市海州区人民东路"}}
+            {
+                "pois": [
+                    {
+                        "name": "连云港站",
+                        "address": "人民东路",
+                        "lonlat": "119.221,34.607",
+                    }
+                ]
+            }
         )
 
     monkeypatch.setattr(maps.httpx, "get", get)
@@ -249,9 +251,28 @@ def test_tianditu_tries_token2_when_token1_is_browser_only(monkeypatch):
         _settings("tianditu", token1="browser-key", token2="server-key"),
     )
 
-    assert payload["results"][0]["address"] == "江苏省连云港市海州区人民东路"
-    assert used[0] == "browser-key"
-    assert "server-key" in used
+    assert payload["results"][0]["address"] == "人民东路"
+    assert used and all(key == "server-key" for key in used)
+
+
+def test_tianditu_does_not_fallback_to_browser_key(monkeypatch):
+    called = False
+
+    def get(url, params=None, **kwargs):
+        nonlocal called
+        called = True
+        return _Resp({"pois": []})
+
+    monkeypatch.setattr(maps.httpx, "get", get)
+
+    with pytest.raises(AppError) as err:
+        maps.search_address(
+            "连云港站",
+            _settings("tianditu", token1="browser-key", token2=""),
+        )
+
+    assert err.value.code == "map_not_configured"
+    assert called is False
 
 
 def test_static_map_uses_marker_and_returns_image(monkeypatch):
@@ -277,15 +298,12 @@ def test_static_map_uses_marker_and_returns_image(monkeypatch):
     assert seen["params"]["zoom"] == 16
 
 
-def test_static_map_tianditu_tries_token2(monkeypatch):
+def test_static_map_tianditu_uses_server_token_only(monkeypatch):
     used: list[str] = []
 
     def get(url, params=None, **kwargs):
         _ = (url, kwargs)
-        tk = str((params or {}).get("tk") or "")
-        used.append(tk)
-        if tk == "browser-key":
-            return _Img(content=b'{"code":301012}', content_type="application/json", status_code=403)
+        used.append(str((params or {}).get("tk") or ""))
         return _Img()
 
     monkeypatch.setattr(maps.httpx, "get", get)
@@ -297,8 +315,28 @@ def test_static_map_tianditu_tries_token2(monkeypatch):
     )
 
     assert content.startswith(b"\x89PNG")
-    assert used[0] == "browser-key"
-    assert "server-key" in used
+    assert used == ["server-key"]
+
+
+def test_static_map_does_not_fallback_to_browser_key(monkeypatch):
+    called = False
+
+    def get(url, params=None, **kwargs):
+        nonlocal called
+        called = True
+        return _Img()
+
+    monkeypatch.setattr(maps.httpx, "get", get)
+
+    with pytest.raises(AppError) as err:
+        maps.static_map(
+            _settings("tianditu", token1="browser-key", token2=""),
+            lat=31.99981,
+            lng=120.24875,
+        )
+
+    assert err.value.code == "map_not_configured"
+    assert called is False
 
 
 def test_static_map_reports_provider_error(monkeypatch):
@@ -387,7 +425,7 @@ def test_baidu_composes_full_address(monkeypatch):
     assert hit["address"] == "江苏省泰州市靖江市建安路4"
 
 
-def test_tianditu_falls_back_to_token2(monkeypatch):
+def test_tianditu_uses_server_token(monkeypatch):
     used: list[dict] = []
 
     def get(url, params=None, **kwargs):
