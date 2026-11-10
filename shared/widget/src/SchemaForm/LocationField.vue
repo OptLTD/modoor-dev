@@ -60,6 +60,7 @@ watch(
 
 const providerLabel = computed(() => {
   const id = results.value[0]?.provider || config.value?.provider || ''
+  if (id === 'place') return t('widget.mapPlaceSource')
   return config.value?.providers.find((p) => p.id === id)?.label || id
 })
 
@@ -130,10 +131,6 @@ async function runSearch(text: string) {
   if (props.disabled) return
   await ensureConfig()
   if (text !== query.value.trim()) return
-  if (config.value && !config.value.configured) {
-    await openPanel()
-    return
-  }
   const seq = ++requestSeq
   loading.value = true
   error.value = ''
@@ -189,15 +186,18 @@ async function onFocus() {
 function pick(item: PlaceResult) {
   const display = item.name || item.address || item.label
   const address = item.address || item.name || item.label
+  const hasCoords = Number(item.lat) !== 0 || Number(item.lng) !== 0
   query.value = display
   emit(
     'update:modelValue',
-    formatLocationValue({
-      display,
-      address,
-      lat: item.lat,
-      lng: item.lng,
-    }),
+    hasCoords
+      ? formatLocationValue({
+          display,
+          address,
+          lat: item.lat,
+          lng: item.lng,
+        })
+      : formatLocationValue({ display, address }),
   )
   emit('select', item)
   clearDebounce()
@@ -321,7 +321,13 @@ onBeforeUnmount(() => {
             @mouseenter="active = i"
             @mousedown.prevent="pick(item)"
           >
-            <span class="location-option-name">{{ item.name || item.address }}</span>
+            <span class="location-option-title">
+              <span class="location-option-name">{{ item.name || item.address }}</span>
+              <span
+                v-if="item.provider === 'place'"
+                class="location-option-badge"
+              >{{ t('widget.mapPlaceBadge') }}</span>
+            </span>
             <span
               v-if="item.address && item.address !== item.name"
               class="location-option-address"
@@ -429,11 +435,29 @@ onBeforeUnmount(() => {
 .location-option:hover {
   background: color-mix(in srgb, var(--accent, #0f6a5a) 10%, #fff);
 }
+.location-option-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .location-option-name {
+  min-width: 0;
   font-size: 0.86rem;
   font-weight: 500;
   line-height: 1.35;
   word-break: break-word;
+}
+.location-option-badge {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--accent, #0f6a5a) 35%, #fff);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent, #0f6a5a) 9%, #fff);
+  color: var(--accent, #0f6a5a);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 .location-option-address {
   font-size: 0.76rem;

@@ -1,4 +1,4 @@
-"""List column settings (`base_tbl`).
+"""List column settings (`base_table`).
 
 One row is the column order, hidden fields, and quick-filter layout for a model view.
 ``level`` is ``global`` for now; personal rows are not written yet.
@@ -19,20 +19,20 @@ from modoor.core.ctx import Ctx
 from modoor.core.db import Base
 from modoor.core.errors import AppError
 
-TBL_LEVEL_GLOBAL = "global"
+TABLE_LEVEL_GLOBAL = "global"
 
 
-class BaseTbl(Base):
+class BaseTable(Base):
     """Tenant-wide column and quick-filter layout for one model view."""
 
-    __tablename__ = "base_tbl"
+    __tablename__ = "base_table"
     __table_args__ = (
         UniqueConstraint(
             "tenant",
             "model",
             "using",
             "level",
-            name="uq_base_tbl_tenant_model_using_level",
+            name="uq_base_table_tenant_model_using_level",
         ),
     )
 
@@ -40,7 +40,7 @@ class BaseTbl(Base):
     tenant: Mapped[int] = mapped_column(Integer, index=True)
     model: Mapped[str] = mapped_column(String(64), index=True)
     using: Mapped[str] = mapped_column(quoted_name("using", True), String(64), default="default")
-    level: Mapped[str] = mapped_column(String(16), default=TBL_LEVEL_GLOBAL)
+    level: Mapped[str] = mapped_column(String(16), default=TABLE_LEVEL_GLOBAL)
     data: Mapped[Any] = mapped_column(JSON, default=dict)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -63,7 +63,7 @@ def _keys(raw: Any) -> list[str]:
     return out
 
 
-def normalize_tbl_data(raw: Any) -> dict[str, list[str]] | None:
+def normalize_table_data(raw: Any) -> dict[str, list[str]] | None:
     """``{ order, hidden, filterOrder?, filterHidden? }``. Empty falls back to tables.json."""
     if not isinstance(raw, dict):
         return None
@@ -101,18 +101,18 @@ def get_table_setting(
     m = _model(model)
     u = _view(using)
     row = session.scalar(
-        select(BaseTbl)
+        select(BaseTable)
         .where(
-            BaseTbl.tenant == ctx.tenant,
-            BaseTbl.model == m,
-            BaseTbl.using == u,
-            BaseTbl.level == TBL_LEVEL_GLOBAL,
+            BaseTable.tenant == ctx.tenant,
+            BaseTable.model == m,
+            BaseTable.using == u,
+            BaseTable.level == TABLE_LEVEL_GLOBAL,
         )
         .limit(1)
     )
     if row is None:
         return None
-    data = normalize_tbl_data(row.data)
+    data = normalize_table_data(row.data)
     if data is None:
         return None
     return {
@@ -134,14 +134,14 @@ def upsert_table_setting(
     """Save global column settings. Empty data deletes the row."""
     m = _model(model)
     u = _view(using)
-    payload = normalize_tbl_data(data)
+    payload = normalize_table_data(data)
     row = session.scalar(
-        select(BaseTbl)
+        select(BaseTable)
         .where(
-            BaseTbl.tenant == ctx.tenant,
-            BaseTbl.model == m,
-            BaseTbl.using == u,
-            BaseTbl.level == TBL_LEVEL_GLOBAL,
+            BaseTable.tenant == ctx.tenant,
+            BaseTable.model == m,
+            BaseTable.using == u,
+            BaseTable.level == TABLE_LEVEL_GLOBAL,
         )
         .limit(1)
     )
@@ -152,12 +152,12 @@ def upsert_table_setting(
         return None
     now = datetime.now(timezone.utc)
     if row is None:
-        row = BaseTbl(
+        row = BaseTable(
             id=str(uuid.uuid4()),
             tenant=ctx.tenant,
             model=m,
             using=u,
-            level=TBL_LEVEL_GLOBAL,
+            level=TABLE_LEVEL_GLOBAL,
             data=payload,
             updated_at=now,
         )

@@ -1,5 +1,5 @@
 /**
- * 列表列设置 — base_tbl，level 固定 global。
+ * 列表列设置 — base_table，level 固定 global。
  * data: { order, hidden, filterOrder?, filterHidden? }
  */
 import { get, put } from './http'
@@ -63,7 +63,7 @@ export async function fetchTableColumns(
   if (cache.has(key)) return cache.get(key) ?? null
   try {
     const res = await get<{ item: { data?: unknown } | null }>(
-      `/api/base/tbl?model=${encodeURIComponent(m)}&using=${encodeURIComponent(u)}`,
+      `/api/base/table?model=${encodeURIComponent(m)}&using=${encodeURIComponent(u)}`,
     )
     const data = parseTableColumns(res.item?.data)
     cache.set(key, data)
@@ -93,7 +93,7 @@ export function saveTableColumns(
     key,
     setTimeout(() => {
       saveTimers.delete(key)
-      void put('/api/base/tbl', { model: m, using: u, data: cache.get(key) })
+      void put('/api/base/table', { model: m, using: u, data: cache.get(key) })
     }, ms),
   )
 }

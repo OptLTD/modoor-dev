@@ -6,5 +6,9 @@
   "base.oplog": {
     "path": "oplog",
     "level": "platform"
+  },
+  "base.place": {
+    "path": "place",
+    "level": "platform"
   }
 }

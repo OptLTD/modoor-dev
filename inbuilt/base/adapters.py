@@ -18,7 +18,10 @@ from modoor.engine.adapters import (
     normalize_batch_row,
 )
 from modoor.engine.oplog import diff_row_values, record_oplog
+from modoor.engine.orm_adapter import ColsOrmAdapter
 from modoor.engine.query import QueryTerm, clamp_page_size, parse_query
+
+from inbuilt.base.domain import BasePlace
 
 
 def _parse_datetime(val: Any) -> datetime | None:
@@ -365,11 +368,146 @@ class SystemUserAdapter(ModelAdapter):
             )
 
 
+class BasePlaceAdapter(ColsOrmAdapter):
+    model = "base.place"
+    entity_cls = BasePlace
+    COLS = {
+        "basic.uukey": "uukey",
+        "basic.utime": "utime",
+        "basic.name": "name",
+        "basic.alias": "alias",
+        "basic.address": "address",
+        "basic.kind": "kind",
+        "basic.status": "status",
+        "basic.remark": "remark",
+    }
+    DT_KEYS = {"basic.utime"}
+    REQUIRED_ON_CREATE = ["basic.name"]
+
+    def _serial_spec(self) -> tuple[str, int, str]:
+        from modoor.engine.serial import serial_spec
+
+        return serial_spec("base.place", default_prefix="POI", default_width=5)
+
+    def _serial_meta(self) -> tuple[str, int]:
+        prefix, width, _ = self._serial_spec()
+        return prefix, width
+
+    def _serial_datetime_mode(self) -> str:
+        _, _, mode = self._serial_spec()
+        return mode
+
+    def _alloc_uukey(self, session: Session, ctx: Ctx) -> str:
+        from inbuilt.base.domain import BasePlace
+        from modoor.engine.serial import alloc_serial
+
+        prefix, width = self._serial_meta()
+        return alloc_serial(
+            session,
+            tenant=ctx.tenant,
+            model=self.model,
+            prefix=prefix,
+            width=width,
+            datetime_mode=self._serial_datetime_mode(),
+            seed_cls=BasePlace,
+        )
+
+    def alloc_serials(
+        self,
+        session: Session,
+        ctx: Ctx,
+        count: int,
+        kind: str | None = None,
+    ) -> list[str]:
+        _ = kind
+        n = max(0, min(int(count or 0), 5000))
+        if n <= 0:
+            return []
+        from inbuilt.base.domain import BasePlace
+        from modoor.engine.serial import preview_serials
+
+        prefix, width = self._serial_meta()
+        return preview_serials(
+            session,
+            tenant=ctx.tenant,
+            model=self.model,
+            prefix=prefix,
+            width=width,
+            datetime_mode=self._serial_datetime_mode(),
+            count=n,
+            seed_cls=BasePlace,
+        )
+
+    def upsert(self, session: Session, ctx: Ctx, batch: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        from inbuilt.base.domain import BasePlace
+        from sqlalchemy import select
+
+        for raw in batch:
+            row = normalize_batch_row(raw)
+            name = flatten_pick(row, "basic.name")
+            if name not in (None, ""):
+                raw["basic.name"] = str(name).strip()
+            alias = flatten_pick(row, "basic.alias")
+            if alias not in (None, ""):
+                raw["basic.alias"] = str(alias).strip()
+            address = flatten_pick(row, "basic.address")
+            if address not in (None, ""):
+                raw["basic.address"] = str(address).strip()
+            if not str(flatten_pick(row, "basic.kind") or "").strip():
+                raw["basic.kind"] = "depot"
+            if not str(flatten_pick(row, "basic.status") or "").strip():
+                raw["basic.status"] = "active"
+            code = str(flatten_pick(row, "basic.uukey") or "").strip()
+            if not code and name:
+                hit = session.scalar(
+                    select(BasePlace).where(
+                        BasePlace.tenant == ctx.tenant,
+                        BasePlace.name == str(name).strip(),
+                        BasePlace.state == STATE_ON,
+                    ).limit(1)
+                )
+                if hit is not None:
+                    raw["basic.uukey"] = hit.uukey
+        return super().upsert(session, ctx, batch)
+
+    def refers(self, session: Session, ctx: Ctx) -> dict[str, Any]:
+        from inbuilt.base import domain as base_domain
+        from inbuilt.base.domain import BasePlace
+        from sqlalchemy import asc, select
+
+        base_domain.ensure_config_seeded(
+            session, ctx, mod="base", catalog=base_domain.load_dicts_catalog()
+        )
+        rows = session.scalars(
+            select(BasePlace)
+            .where(BasePlace.tenant == ctx.tenant, BasePlace.state == STATE_ON)
+            .order_by(asc(BasePlace.name))
+            .limit(1000)
+        ).all()
+        return {
+            "base.place": [
+                {
+                    "basic.uukey": row.uukey or row.id,
+                    "basic.kind": row.kind or "",
+                    "basic.name": row.name or "",
+                    "basic.alias": row.alias or "",
+                }
+                for row in rows
+                if row.name
+            ]
+        }
+
+    def delete_keys(self, session: Session, ctx: Ctx, keys: list[str]) -> None:
+        raise AppError("forbidden", "常用地点不能删除")
+
+
 def ensure_base_adapters() -> None:
     from modoor.engine import adapters as eng
 
     if "base.user" not in eng._ADAPTERS:
         register_adapter(SystemUserAdapter())
+    if "base.place" not in eng._ADAPTERS:
+        register_adapter(BasePlaceAdapter())
 
 
 ensure_base_adapters()

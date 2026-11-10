@@ -1,0 +1,151 @@
+{
+  "default": {
+    "uukey": "default",
+    "title": "常用地点",
+    "fields": [
+      "basic.uukey",
+      "basic.name",
+      "basic.alias",
+      "basic.address",
+      "basic.kind",
+      "basic.status"
+    ],
+    "sticky": [
+      "basic.uukey",
+      "basic.name"
+    ],
+    "clicks": [
+      "create",
+      "export",
+      "modify"
+    ],
+    "filters": [
+      "basic.kind",
+      "basic.status",
+      "basic.name",
+      "basic.alias"
+    ],
+    "query": {},
+    "extra": {
+      "sheet": [
+        "update",
+        "insert"
+      ]
+    }
+  },
+  "table": {
+    "uukey": "table",
+    "title": "地点管理",
+    "fields": [
+      "basic.uukey",
+      "basic.name",
+      "basic.alias",
+      "basic.address",
+      "basic.kind",
+      "basic.status"
+    ],
+    "sticky": [
+      "basic.uukey",
+      "basic.name"
+    ],
+    "clicks": [
+      "create",
+      "disable",
+      "export",
+      "modify"
+    ],
+    "filters": [
+      "basic.kind",
+      "basic.name",
+      "basic.alias"
+    ],
+    "query": {
+      "basic.status": "active"
+    },
+    "extra": {
+      "sheet": [
+        "update",
+        "insert"
+      ]
+    }
+  },
+  "disable": {
+    "uukey": "disable",
+    "title": "停用",
+    "fields": [
+      "basic.uukey",
+      "basic.name",
+      "basic.alias",
+      "basic.address",
+      "basic.kind",
+      "basic.status"
+    ],
+    "sticky": [
+      "basic.uukey",
+      "basic.name"
+    ],
+    "clicks": [
+      "create",
+      "enable",
+      "export",
+      "modify"
+    ],
+    "filters": [
+      "basic.kind",
+      "basic.name",
+      "basic.alias"
+    ],
+    "query": {
+      "basic.status": "inactive"
+    },
+    "extra": {
+      "sheet": [
+        "update",
+        "insert"
+      ]
+    }
+  },
+  "sheet": {
+    "uukey": "sheet",
+    "title": "批量编辑",
+    "fields": [
+      "basic.uukey",
+      "basic.name",
+      "basic.alias",
+      "basic.address",
+      "basic.kind",
+      "basic.status"
+    ],
+    "sticky": [
+      "basic.uukey",
+      "basic.name"
+    ],
+    "clicks": [],
+    "filters": [],
+    "query": {},
+    "extra": {
+      "sheet": [
+        "update",
+        "insert"
+      ]
+    }
+  },
+  "relation": {
+    "uukey": "relation",
+    "title": "选择地址",
+    "fields": [
+      "basic.uukey",
+      "basic.name",
+      "basic.alias",
+      "basic.kind",
+      "basic.status"
+    ],
+    "sticky": [
+      "basic.uukey",
+      "basic.name"
+    ],
+    "clicks": [],
+    "query": {},
+    "extra": {}
+  }
+}

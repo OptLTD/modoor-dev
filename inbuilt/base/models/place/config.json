@@ -1,0 +1,173 @@
+{
+  "model": {
+    "uukey": "base.place",
+    "title": "常用地点",
+    "brief": "跨模块共享地点：油库 / 油站 / 仓库等",
+    "source": "base_place",
+    "search": "base_place",
+    "extra": {}
+  },
+  "groups": {
+    "basic": {
+      "uukey": "basic",
+      "title": "基础信息",
+      "gtype": "FLATTEN",
+      "model": "base.place",
+      "seqno": 0,
+      "extra": {}
+    }
+  },
+  "fields": {
+    "basic.uukey": {
+      "field": "uukey",
+      "ftype": "SERIALNO",
+      "group": "basic",
+      "index": "basic.uukey",
+      "label": "地点编号",
+      "seqno": 1,
+      "extra": {
+        "required": true,
+        "editable": "INSERT",
+        "constant": "POI",
+        "counting": 5,
+        "datetime": "HIDDEN"
+      }
+    },
+    "basic.utime": {
+      "field": "utime",
+      "ftype": "DATETIME",
+      "group": "basic",
+      "index": "basic.utime",
+      "label": "建档时间",
+      "seqno": 2,
+      "extra": {
+        "editable": "NEVER",
+        "dataType": "ONLYDATE"
+      }
+    },
+    "basic.kind": {
+      "field": "kind",
+      "ftype": "OPTIONAL",
+      "group": "basic",
+      "index": "basic.kind",
+      "label": "地点类型",
+      "seqno": 3,
+      "extra": {
+        "required": true,
+        "editable": "ALWAYS",
+        "dictKey": "base:place.kind"
+      }
+    },
+    "basic.name": {
+      "field": "name",
+      "ftype": "SUBJECT",
+      "group": "basic",
+      "index": "basic.name",
+      "label": "地点名称",
+      "seqno": 4,
+      "extra": {
+        "required": true,
+        "editable": "ALWAYS"
+      }
+    },
+    "basic.alias": {
+      "field": "alias",
+      "ftype": "STRINGS",
+      "group": "basic",
+      "index": "basic.alias",
+      "label": "别名",
+      "seqno": 5,
+      "extra": {
+        "editable": "ALWAYS"
+      }
+    },
+    "basic.address": {
+      "field": "address",
+      "ftype": "LOCATION",
+      "group": "basic",
+      "index": "basic.address",
+      "label": "详细地址",
+      "seqno": 6,
+      "extra": {
+        "editable": "ALWAYS"
+      }
+    },
+    "basic.status": {
+      "field": "status",
+      "ftype": "OPTIONAL",
+      "group": "basic",
+      "index": "basic.status",
+      "label": "状态",
+      "seqno": 7,
+      "extra": {
+        "implicit": true,
+        "required": true,
+        "editable": "ALWAYS",
+        "dictKey": "base:place.status"
+      }
+    },
+    "basic.remark": {
+      "field": "remark",
+      "ftype": "STRINGS",
+      "group": "basic",
+      "index": "basic.remark",
+      "label": "备注",
+      "seqno": 8,
+      "extra": {
+        "editable": "ALWAYS",
+        "dataType": "LONGTEXT"
+      }
+    }
+  },
+  "clicks": {
+    "create": {
+      "uukey": "create",
+      "label": "新建",
+      "ctype": "button",
+      "action": "record.create",
+      "seqno": 1,
+      "access": [
+        "base.place.write"
+      ]
+    },
+    "modify": {
+      "uukey": "modify",
+      "label": "编辑",
+      "ctype": "action",
+      "action": "record.modify",
+      "seqno": 90,
+      "access": [
+        "base.place.write"
+      ]
+    },
+    "enable": {
+      "uukey": "enable",
+      "label": "启用",
+      "ctype": "button",
+      "action": "record.status",
+      "seqno": 2,
+      "access": ["base.place.write"],
+      "extra": { "status": "active" }
+    },
+    "disable": {
+      "uukey": "disable",
+      "label": "停用",
+      "ctype": "button",
+      "action": "record.status",
+      "seqno": 2,
+      "access": ["base.place.write"],
+      "extra": { "status": "inactive" }
+    },
+    "export": {
+      "uukey": "export",
+      "label": "导出",
+      "action": "record.export",
+      "seqno": 80,
+      "group": "more",
+      "ctype": "button",
+      "access": [
+        "base.place.read"
+      ]
+    }
+  }
+}

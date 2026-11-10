@@ -1,13 +1,13 @@
-"""base_tbl column settings: global row per model view."""
+"""base_table column settings: global row per model view."""
 
 from __future__ import annotations
 
 import pytest
 
-from inbuilt.base.tbl import (
-    TBL_LEVEL_GLOBAL,
+from inbuilt.base.table import (
+    TABLE_LEVEL_GLOBAL,
     get_table_setting,
-    normalize_tbl_data,
+    normalize_table_data,
     upsert_table_setting,
 )
 from modoor.core.db import session_scope
@@ -31,14 +31,14 @@ def _env(monkeypatch):
     get_settings.cache_clear()
 
 
-def test_normalize_tbl_data_empty_is_none():
-    assert normalize_tbl_data(None) is None
-    assert normalize_tbl_data({"order": [], "hidden": []}) is None
-    assert normalize_tbl_data({"order": ["basic.name", " basic.name "], "hidden": ["basic.phone"]}) == {
+def test_normalize_table_data_empty_is_none():
+    assert normalize_table_data(None) is None
+    assert normalize_table_data({"order": [], "hidden": []}) is None
+    assert normalize_table_data({"order": ["basic.name", " basic.name "], "hidden": ["basic.phone"]}) == {
         "order": ["basic.name"],
         "hidden": ["basic.phone"],
     }
-    assert normalize_tbl_data({"order": [], "hidden": [], "filterOrder": ["basic.utime"]}) == {
+    assert normalize_table_data({"order": [], "hidden": [], "filterOrder": ["basic.utime"]}) == {
         "order": [],
         "hidden": [],
         "filterOrder": ["basic.utime"],
@@ -58,7 +58,7 @@ def test_upsert_get_and_delete(_env):
             data={"order": ["basic.name", "basic.uukey"], "hidden": ["basic.uukey"]},
         )
         assert saved is not None
-        assert saved["level"] == TBL_LEVEL_GLOBAL
+        assert saved["level"] == TABLE_LEVEL_GLOBAL
         assert saved["using"] == "default"
         got = get_table_setting(session, ctx, model="capacity.company", using="default")
         assert got is not None

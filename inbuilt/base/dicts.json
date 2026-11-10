@@ -1,0 +1,44 @@
+{
+  "place.kind": {
+    "depends": "",
+    "title": "地点类型",
+    "options": [
+      {
+        "uukey": "depot",
+        "value": "油库",
+        "parent": ""
+      },
+      {
+        "uukey": "station",
+        "value": "油站",
+        "parent": ""
+      },
+      {
+        "uukey": "yard",
+        "value": "停车场/场站",
+        "parent": ""
+      },
+      {
+        "uukey": "other",
+        "value": "其他",
+        "parent": ""
+      }
+    ]
+  },
+  "place.status": {
+    "depends": "",
+    "title": "地点状态",
+    "options": [
+      {
+        "uukey": "active",
+        "value": "启用",
+        "parent": ""
+      },
+      {
+        "uukey": "inactive",
+        "value": "停用",
+        "parent": ""
+      }
+    ]
+  }
+}

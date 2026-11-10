@@ -1,7 +1,7 @@
 /**
  * 模块默认表格列宽 — base_cfg: mod=<module> · type=table.layout
  * data: { [model]: { [using]: { widths: { [fieldUukey]: px } } } }
- * 列顺序与隐藏列在 base_tbl，不写这里。
+ * 列顺序与隐藏列在 base_table，不写这里。
  */
 import { get, put } from './http'
 

@@ -293,6 +293,32 @@ class SystemRole(Base):
         return is_on(self.enable)
 
 
+class BasePlace(Base):
+    """Shared business place: depot / station / yard / customer location."""
+
+    __tablename__ = "base_place"
+    __table_args__ = (
+        UniqueConstraint("tenant", "uukey", name="uq_base_place_tenant_uukey"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant: Mapped[int] = mapped_column(Integer, index=True)
+    uukey: Mapped[str] = mapped_column(String(32), index=True, default="")
+    name: Mapped[str] = mapped_column(String(256), index=True)
+    alias: Mapped[str | None] = mapped_column(Text, nullable=True)
+    kind: Mapped[str] = mapped_column(String(32), default="depot", index=True)
+    address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="active", index=True)
+    remark: Mapped[str | None] = mapped_column(Text, nullable=True)
+    state: Mapped[int] = mapped_column(SmallInteger, default=STATE_ON)
+    utime: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+
+
 class SystemOplog(Base):
     """System operation log (local audit + duolali ``biz_sys_oplogs``)."""
 
@@ -319,6 +345,18 @@ class SystemOplog(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
     )
+
+
+def load_dicts_catalog() -> dict[str, Any]:
+    """Base module static dictionaries (dicts.json)."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent / "dicts.json"
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return raw if isinstance(raw, dict) else {}
 
 
 def list_oplog_users(session: Session, ctx: Ctx) -> list[dict[str, Any]]:
@@ -2263,7 +2301,7 @@ def resolve_agent_auth(session: Session, key: str) -> tuple[SystemUser, bool] | 
 # 模块 OPTIONAL 字典统一存一行：mod=<module> · type=dict · data={ fieldKey: {title, options} }
 CFG_TYPE_DICT = "dict"
 # 列表列宽：mod=<module> · type=table.layout · data={ model: { using: { widths } } }
-# 列顺序与隐藏列在 base_tbl，不写这里。
+# 列顺序与隐藏列在 base_table，不写这里。
 CFG_TYPE_TABLE_LAYOUT = "table.layout"
 
 # 种子迁移时勿删的保留 type。其余非字典行（如 fields / reminder）也不删，见 _is_legacy_dict_row。
@@ -2504,6 +2542,8 @@ def list_dict_options(
     session: Session, ctx: Ctx, *, mod: str, type: str
 ) -> list[dict[str, Any]]:
     """OPTIONAL refers：从 mod 的唯一 dict 包里取 type(=fieldKey) 的 options。"""
+    if mod == "base" and not get_dict_bundle(session, ctx, mod=mod).get(type):
+        ensure_config_seeded(session, ctx, mod="base", catalog=load_dicts_catalog())
     bundle = get_dict_bundle(session, ctx, mod=mod)
     meta = bundle.get(str(type or "").strip()) or {}
     opts = normalize_dict_options(meta.get("options") if isinstance(meta, dict) else [])
@@ -2647,5 +2687,5 @@ def parse_dict_key(dict_key: str) -> tuple[str, str] | None:
     return mod, typ
 
 
-# Register base_tbl on Base.metadata (create_all).
-from inbuilt.base.tbl import BaseTbl as BaseTbl  # noqa: E402, F401
+# Register base_table on Base.metadata (create_all).
+from inbuilt.base.table import BaseTable as BaseTable  # noqa: E402, F401

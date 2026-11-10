@@ -13,7 +13,7 @@ from modoor.web.acting import acting_role
 from modoor.web.api_util import ctx_of, http_error, kit, require_user
 from modoor.web.nav import clear_ui_cache
 from inbuilt.base import domain as base_domain
-from inbuilt.base.tbl import get_table_setting, upsert_table_setting
+from inbuilt.base.table import get_table_setting, upsert_table_setting
 
 router = APIRouter(prefix="/api/base", tags=["base"])
 
@@ -81,7 +81,7 @@ class ConfigUpsert(BaseModel):
     data: Any = None
 
 
-class TblUpsert(BaseModel):
+class TableUpsert(BaseModel):
     model: str
     using: str | None = None
     data: Any = None
@@ -461,6 +461,11 @@ def api_list_config(request: Request, mod: str | None = None) -> dict[str, Any]:
                     session, ctx, mod="fleet",
                     catalog=load_dicts_catalog()
                 )
+            elif mod == "base":
+                base_domain.ensure_config_seeded(
+                    session, ctx, mod="base",
+                    catalog=base_domain.load_dicts_catalog(),
+                )
             items = base_domain.list_configs(session, ctx, mod=mod)
             return {"items": items, "count": len(items)}
     except Exception as exc:  # noqa: BLE001
@@ -478,6 +483,11 @@ def api_get_config(request: Request, mod: str, type: str) -> dict[str, Any]:
 
                 base_domain.ensure_config_seeded(
                     session, ctx, mod="fleet", catalog=load_dicts_catalog()
+                )
+            elif mod == "base":
+                base_domain.ensure_config_seeded(
+                    session, ctx, mod="base",
+                    catalog=base_domain.load_dicts_catalog(),
                 )
             row = base_domain.get_config(session, ctx, mod=mod, type=type)
             if row is None:
@@ -505,8 +515,8 @@ def api_put_config(request: Request, body: ConfigUpsert) -> dict[str, Any]:
         raise http_error(exc) from exc
 
 
-@router.get("/tbl")
-def api_get_tbl(request: Request, model: str, using: str = "default") -> dict[str, Any]:
+@router.get("/table")
+def api_get_table(request: Request, model: str, using: str = "default") -> dict[str, Any]:
     """全局列设置。没有记录时 item 为 null，列表用 tables.json 的默认列。"""
     user = require_user(request)
     try:
@@ -517,8 +527,8 @@ def api_get_tbl(request: Request, model: str, using: str = "default") -> dict[st
         raise http_error(exc) from exc
 
 
-@router.put("/tbl")
-def api_put_tbl(request: Request, body: TblUpsert) -> dict[str, Any]:
+@router.put("/table")
+def api_put_table(request: Request, body: TableUpsert) -> dict[str, Any]:
     """保存全局列设置。data 为空则删除记录，恢复 tables.json 默认。"""
     user = require_user(request)
     try:

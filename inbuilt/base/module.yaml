@@ -26,25 +26,26 @@ exports:
     - base.use_modoor
     - base.use_model
   menus:
-    - id: base.system
-      label: System
+    - id: base.users
+      label: Users
+      path: /base/users
       seqno: 10
-      items:
-        - id: base.users
-          label: Users
-          path: /base/users
-          seqno: 10
-          access: [base.user.read, base.user.write]
-        - id: base.roles
-          label: Roles
-          path: /base/roles
-          seqno: 20
-          access: [base.role.read, base.role.write]
-        - id: base.modules
-          label: Modules
-          path: /base/modules
-          seqno: 30
-          access: [base.app.read, base.app.write]
+      access: [base.user.read, base.user.write]
+    - id: base.roles
+      label: Roles
+      path: /base/roles
+      seqno: 20
+      access: [base.role.read, base.role.write]
+    - id: base.place
+      label: Frequent Places
+      path: /base/place
+      seqno: 30
+      access: [base.place.read, base.place.write]
+    - id: base.modules
+      label: Modules
+      path: /base/modules
+      seqno: 40
+      access: [base.app.read, base.app.write]
 
 ability:
   - base.app.read
@@ -53,6 +54,8 @@ ability:
   - base.user.write
   - base.role.read
   - base.role.write
+  - base.place.read
+  - base.place.write
 
 risk_default: medium
 
@@ -61,7 +64,7 @@ i18n:
     app.label: 基础数据
     base.users: 用户管理
     base.roles: 角色管理
-    base.system: 系统管理
+    base.place: 常用地址
     base.modules: 模块管理
     base.app.read: 读取应用
     base.app.write: 管理应用
@@ -69,11 +72,13 @@ i18n:
     base.user.write: 管理用户
     base.role.read: 读取角色
     base.role.write: 管理角色
+    base.place.read: 查看常用地址
+    base.place.write: 管理常用地址
   en-US:
     app.label: Base Data
     base.users: User Management
     base.roles: Role Management
-    base.system: System Management
+    base.place: Frequent Places
     base.modules: Module Management
     base.app.read: Read Application
     base.app.write: Manage Application
@@ -81,3 +86,5 @@ i18n:
     base.user.write: Manage User
     base.role.read: Read Role
     base.role.write: Manage Role
+    base.place.read: View Frequent Places
+    base.place.write: Manage Frequent Places

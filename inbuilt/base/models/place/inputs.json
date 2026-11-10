@@ -1,0 +1,23 @@
+{
+  "default": {
+    "uukey": "default",
+    "title": "常用地点",
+    "preset": {
+      "basic.kind": "depot",
+      "basic.status": "active"
+    },
+    "groups": ["basic"],
+    "fields": [
+      "basic.uukey",
+      "basic.utime",
+      "basic.name",
+      "basic.alias",
+      "basic.kind",
+      "basic.address",
+      "basic.remark"
+    ],
+    "hidden": [],
+    "clicks": [],
+    "extra": {}
+  }
+}

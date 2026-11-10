@@ -514,6 +514,105 @@ def api_map_settings_save(request: Request, body: MapSettingsBody) -> Any:
         raise _err(exc) from exc
 
 
+def _parse_place_location(raw: Any) -> tuple[str, str, float | None, float | None]:
+    """Split a LOCATION value into (display, address, lat, lng)."""
+    text = str(raw or "").strip()
+    if not text:
+        return "", "", None, None
+    parts = [part.strip() for part in text.split("|")]
+    display = parts[0] if parts else ""
+    address = parts[2] if len(parts) >= 3 and parts[2] else display
+    lat: float | None = None
+    lng: float | None = None
+    if len(parts) >= 2 and parts[1]:
+        coords = parts[1].split(",")
+        if len(coords) >= 2:
+            try:
+                next_lat = float(coords[0].strip())
+                next_lng = float(coords[1].strip())
+            except (TypeError, ValueError):
+                pass
+            else:
+                if -90 <= next_lat <= 90 and -180 <= next_lng <= 180:
+                    lat, lng = next_lat, next_lng
+    return display or address, address or display, lat, lng
+
+
+def _search_base_places(
+    session: Any, ctx: Ctx, query: str, limit: int
+) -> list[dict[str, Any]]:
+    """Shared master places matching ``query``; shown before provider results."""
+    q = str(query or "").strip()
+    if not q:
+        return []
+    from sqlalchemy import or_, select
+
+    from modoor.core.state import STATE_ON
+
+    pat = f"%{q}%"
+    rows = session.scalars(
+        select(base_domain.BasePlace)
+        .where(
+            base_domain.BasePlace.tenant == ctx.tenant,
+            base_domain.BasePlace.state == STATE_ON,
+            or_(
+                base_domain.BasePlace.name.ilike(pat),
+                base_domain.BasePlace.alias.ilike(pat),
+                base_domain.BasePlace.address.ilike(pat),
+            ),
+        )
+        .order_by(base_domain.BasePlace.name)
+        .limit(max(1, min(limit, 20)))
+    ).all()
+    lowered = q.lower()
+
+    def rank(name: str) -> tuple[int, str]:
+        n = name.lower()
+        if n == lowered:
+            return (0, n)
+        if n.startswith(lowered):
+            return (1, n)
+        return (2, n)
+
+    out: list[dict[str, Any]] = []
+    for row in sorted(rows, key=lambda r: rank(str(r.name or ""))):
+        display, address, lat, lng = _parse_place_location(row.address)
+        name = str(row.name or "").strip()
+        out.append(
+            {
+                "id": str(row.uukey or row.id or ""),
+                "name": name or display,
+                "address": address or display or name,
+                "label": name or display,
+                "lat": lat if lat is not None else 0,
+                "lng": lng if lng is not None else 0,
+                "provider": "place",
+                "crs": "",
+            }
+        )
+    return out
+
+
+def _merge_place_results(
+    local: list[dict[str, Any]],
+    remote: list[dict[str, Any]],
+    limit: int,
+) -> list[dict[str, Any]]:
+    merged: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in [*local, *remote]:
+        key = str(item.get("name") or "").strip().lower()
+        if not key:
+            key = f"{item.get('lat')},{item.get('lng')}"
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(item)
+        if len(merged) >= limit:
+            break
+    return merged
+
+
 @router.get("/api/map/search")
 def api_map_search(request: Request) -> Any:
     """Address autocomplete through the configured provider (keys stay server-side)."""
@@ -523,19 +622,40 @@ def api_map_search(request: Request) -> Any:
         limit = int(params.get("limit") or 8)
     except (TypeError, ValueError):
         limit = 8
+    limit = max(1, min(limit, 20))
+    query = str(params.get("q") or "").strip()
     try:
         from inbuilt.base.setting import get_map_settings
         from modoor.core import maps
 
         with session_scope() as session:
             settings = get_map_settings(session, _ctx(user))
-        return maps.search_address(
-            str(params.get("q") or ""),
-            settings,
-            provider=str(params.get("provider") or ""),
-            region=str(params.get("region") or ""),
-            limit=limit,
+            local = _search_base_places(session, _ctx(user), query, limit)
+        try:
+            payload = maps.search_address(
+                query,
+                settings,
+                provider=str(params.get("provider") or ""),
+                region=str(params.get("region") or ""),
+                limit=limit,
+            )
+        except AppError as exc:
+            if local:
+                # Shared places still work when the map provider is missing
+                # or temporarily unavailable.
+                return {
+                    "query": query,
+                    "provider": "place",
+                    "label": "常用地点",
+                    "crs": "",
+                    "warning": exc.message,
+                    "results": local,
+                }
+            raise
+        payload["results"] = _merge_place_results(
+            local, list(payload.get("results") or []), limit
         )
+        return payload
     except Exception as exc:
         raise _err(exc) from exc
 
