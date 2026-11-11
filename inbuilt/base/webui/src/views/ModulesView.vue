@@ -87,7 +87,7 @@
 
             <div class="card-foot">
               <div class="meta-row">
-                <span v-if="m.kind === 'external'" class="meta">external</span>
+                <!-- <span v-if="m.kind === 'external'" class="meta">external</span> -->
                 <span v-if="m.version" class="meta">v{{ m.version }}</span>
                 <span class="layout-switch" role="group" :aria-label="t('base.menuLayout')">
                   <button
@@ -164,7 +164,7 @@ const HIDDEN_TAGS = new Set([
   'offline',
   'inbuilt',
   'module',
-  'external',
+  // 'external',
   'lightapp',
   'app',
   'low',
