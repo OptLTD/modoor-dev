@@ -20,8 +20,10 @@ const props = withDefaults(
   defineProps<{
     model: string
     uukey: string
+    /** operation：业务动作；change：字段修改；all：全部 */
+    mode?: 'operation' | 'change' | 'all'
   }>(),
-  {},
+  { mode: 'all' },
 )
 
 const { t } = useI18n()
@@ -138,7 +140,11 @@ const sorted = computed(() => {
     if (tb !== ta) return tb.localeCompare(ta)
     return String(b.id).localeCompare(String(a.id))
   })
-  return list
+  if (props.mode === 'all') return list
+  return list.filter((item) => {
+    const crud = CRUD_OPS.has(String(item.action || '').toUpperCase())
+    return props.mode === 'change' ? crud : !crud
+  })
 })
 
 async function load() {
@@ -211,7 +217,7 @@ watch(
     <p v-if="loading" class="muted pad">{{ t('widget.loading') }}</p>
     <p v-else-if="error" class="error pad">{{ error }}</p>
     <p v-else-if="!sorted.length" class="muted pad empty">
-      {{ t('widget.noChangelog') }}
+      {{ props.mode === 'operation' ? t('widget.noOperationLog') : t('widget.noChangelog') }}
     </p>
     <ol v-else class="timeline">
       <li v-for="item in sorted" :key="item.id" class="tl-item">

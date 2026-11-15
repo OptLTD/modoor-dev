@@ -26,6 +26,9 @@ import httpx
 
 from modoor.core.errors import AppError
 
+# 天地图把以 Mozilla 开头的 User-Agent 当成浏览器访问。服务端 Key 会因此返回 403（301013）。
+SERVER_USER_AGENT = "Modoor/0.1"
+
 PROVIDERS: tuple[str, ...] = ("tianditu", "amap", "baidu", "google")
 
 PROVIDER_LABELS: dict[str, str] = {
@@ -156,7 +159,7 @@ def _get_json(url: str, params: dict[str, Any], *, provider: str) -> dict[str, A
             timeout=TIMEOUT_SECONDS,
             headers={
                 "Accept": "application/json",
-                "User-Agent": "Mozilla/5.0 (compatible; Modoor/0.1)",
+                "User-Agent": SERVER_USER_AGENT,
             },
             follow_redirects=True,
         )
@@ -575,7 +578,7 @@ def _fetch_static(
             timeout=TIMEOUT_SECONDS,
             headers={
                 "Accept": "image/*",
-                "User-Agent": "Mozilla/5.0 (compatible; Modoor/0.1)",
+                "User-Agent": SERVER_USER_AGENT,
             },
             follow_redirects=True,
         )
