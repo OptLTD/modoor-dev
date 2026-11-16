@@ -25,11 +25,10 @@ exports:
       seqno: 10
       access: [skill.read, skill.write]
 
-ability:
+perms:
   - skill.read
   - skill.write
 
-risk_default: medium
 
 i18n:
   zh-CN:

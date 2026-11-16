@@ -27,11 +27,10 @@ exports:
         - doc.asset.read
         - doc.asset.write
 
-ability:
+perms:
   - doc.asset.read
   - doc.asset.write
 
-risk_default: medium
 
 i18n:
   zh-CN:

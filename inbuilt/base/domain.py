@@ -1991,16 +1991,45 @@ def list_ability_catalog(
     Disabled modules stay out of role management. ``base`` is always listed.
     Business-tagged modules are listed before platform / base.
     """
-    from modoor.platform.module_state import discover_manifests, enabled_module_ids
+    from modoor.platform.module_state import (
+        _menu_access_tree,
+        discover_manifests,
+        enabled_module_ids,
+    )
 
     enabled = enabled_module_ids(session, ctx.tenant) | {"base"}
     ranked = sorted(
         (m for m in discover_manifests(settings) if m["id"] in enabled),
         key=_ability_catalog_rank,
     )
+    seen = {m["id"] for m in ranked}
+    from modoor.platform.services import list_persisted
+
+    for rec in list_persisted(session):
+        mid = str(rec.module_id or "").strip()
+        if not mid or mid in seen or mid not in enabled:
+            continue
+        mfest = rec.manifest or {}
+        perms = [str(a) for a in (mfest.get("perms") or []) if str(a).strip()]
+        if not perms:
+            continue
+        ui = mfest.get("ui-web") if isinstance(mfest.get("ui-web"), dict) else {}
+        ranked.append(
+            {
+                "id": mid,
+                "label": rec.app_name or (ui or {}).get("label") or mid,
+                "i18n": mfest.get("i18n") or {},
+                "perms": perms,
+                "menus": _menu_access_tree((mfest.get("exports") or {}).get("menus")),
+                "tags": [str(t) for t in (mfest.get("tags") or []) if str(t).strip()] or ["业务"],
+                "seqno": 1000,
+            }
+        )
+        seen.add(mid)
+    ranked.sort(key=_ability_catalog_rank)
     modules: list[dict[str, Any]] = []
     for m in ranked:
-        abilities = [str(a) for a in (m.get("ability") or []) if str(a).strip()]
+        abilities = [str(a) for a in (m.get("perms") or []) if str(a).strip()]
         if not abilities:
             continue
         modules.append(

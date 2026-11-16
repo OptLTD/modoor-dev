@@ -34,12 +34,11 @@ exports:
       seqno: 20
       access: [flow.read, flow.write]
 
-ability:
+perms:
   - flow.read
   - flow.write
   - flow.approve
 
-risk_default: medium
 
 i18n:
   zh-CN:

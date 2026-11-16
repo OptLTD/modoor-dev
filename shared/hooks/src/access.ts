@@ -20,7 +20,7 @@ export function cachedAccess() {
 
 /**
  * A control is visible when it declares no access, the user is unrestricted,
- * or they hold any listed ability. Missing gate means the payload has no
+ * or they hold any listed perms. Missing gate means the payload has no
  * permission info yet, so nothing is hidden.
  */
 export function accessAllows(required: string[] | undefined | null, gate?: AccessGate | null): boolean {

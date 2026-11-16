@@ -30,14 +30,13 @@ exports:
         - wiki.page.write
         - wiki.page.delete
 
-ability:
+perms:
   - wiki.project.read
   - wiki.project.write
   - wiki.page.read
   - wiki.page.write
   - wiki.page.delete
 
-risk_default: medium
 
 i18n:
   zh-CN:

@@ -47,7 +47,7 @@ exports:
       seqno: 40
       access: [base.app.read, base.app.write]
 
-ability:
+perms:
   - base.app.read
   - base.app.write
   - base.user.read
@@ -57,7 +57,6 @@ ability:
   - base.place.read
   - base.place.write
 
-risk_default: medium
 
 i18n:
   zh-CN:

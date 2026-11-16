@@ -110,6 +110,49 @@ def test_mob_login_home_lists_freight(client: TestClient):
     assert waybill["icon"].endswith("/mob/freight/images/tms-waybill.svg")
     assert all(item["group"] != "ghost" for item in groups)
 
+    registered = client.post(
+        "/api/apps",
+        headers={"X-API-Key": "test-key"},
+        json={
+            "id": "iot",
+            "app_name": "车辆监控",
+            "entry_url": "http://127.0.0.1:8088/mod/monitor",
+            "manifest": {
+                "id": "iot",
+                "summary": "JT808 车辆监控",
+                "tags": ["业务"],
+                "perms": ["modoor-iot.monitor.read"],
+                "i18n": {"zh-CN": {"app.label": "车辆监控"}},
+                "exports": {
+                    "mobile": [
+                        {"id": "iot.monitor", "label": "实时位置", "path": "/monitor"},
+                    ],
+                    "menus": [
+                        {
+                            "id": "iot.mobile",
+                            "label": "车辆监控",
+                            "items": [
+                                {
+                                    "id": "iot.monitor",
+                                    "label": "实时位置",
+                                    "access": ["modoor-iot.monitor.read"],
+                                }
+                            ],
+                        }
+                    ],
+                },
+                "ui-web": {"kind": "external", "label": "IoT"},
+            },
+        },
+    )
+    assert registered.status_code == 200, registered.text
+    home = client.get("/api/mob/home")
+    groups = home.json()["entries"]
+    iot = next(item for item in groups if item["group"] == "车辆监控")
+    monitor = next(item for item in iot["entry"] if item["id"] == "iot.monitor")
+    assert monitor["href"] == "http://127.0.0.1:8088/mob/monitor"
+    assert freight["group"] in {item["group"] for item in groups}
+
     device = client.put(
         "/api/mob/device",
         json={

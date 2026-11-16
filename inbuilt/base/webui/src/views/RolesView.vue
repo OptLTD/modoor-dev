@@ -24,7 +24,7 @@
               <strong>{{ r.name }}</strong>
               <code>{{ r.code }}</code>
             </div>
-            <span class="ability-count muted">
+            <span class="perm-count muted">
               {{ t('base.nodes', { n: (roleNodes[r.id] || []).length }) }}
             </span>
           </li>
@@ -97,15 +97,15 @@
               <template v-if="g.groups?.length">
                 <section v-for="grp in g.groups" :key="grp.id || g.module_id" class="perm-subgroup">
                   <h3 v-if="grp.label">{{ abilityLabel(g, grp.id) }}</h3>
-                  <div class="ability-grid">
+                  <div class="perm-grid">
                     <div
                       v-for="item in grp.items"
                       :key="item.id"
                       class="perm-branch"
                       :class="{ 'has-children': !!item.children?.length }"
                     >
-                      <div class="ability-item perm-menu">
-                        <span class="ability-name">{{ abilityLabel(g, item.id) }}</span>
+                      <div class="perm-item perm-menu">
+                        <span class="perm-name">{{ abilityLabel(g, item.id) }}</span>
                         <span class="perm-verbs">
                           <label
                             v-for="verb in permVerbs"
@@ -135,9 +135,9 @@
                         <div
                           v-for="child in item.children"
                           :key="child.id"
-                          class="ability-item perm-menu"
+                          class="perm-item perm-menu"
                         >
-                          <span class="ability-name">{{ abilityLabel(g, child.id) }}</span>
+                          <span class="perm-name">{{ abilityLabel(g, child.id) }}</span>
                           <span class="perm-verbs">
                             <label
                               v-for="verb in permVerbs"
@@ -168,18 +168,18 @@
                   </div>
                 </section>
               </template>
-              <div v-else class="ability-grid">
+              <div v-else class="perm-grid">
                 <label
                   v-for="a in g.abilities"
                   :key="a"
-                  class="ability-item"
+                  class="perm-item"
                 >
                   <input
                     type="checkbox"
                     :checked="draftSet.has(a)"
                     @change="toggleAbility(a, ($event.target as HTMLInputElement).checked)"
                   />
-                  <span class="ability-name">{{ abilityLabel(g, a) }}</span>
+                  <span class="perm-name">{{ abilityLabel(g, a) }}</span>
                 </label>
               </div>
             </section>
@@ -799,7 +799,7 @@ onMounted(() => {
 
 .role-item-main code,
 .scope,
-.ability-count {
+.perm-count {
   font-size: 0.78rem;
 }
 
@@ -870,14 +870,14 @@ onMounted(() => {
   color: var(--muted);
 }
 
-.ability-grid {
+.perm-grid {
   display: grid;
   gap: 8px 16px;
   align-items: start;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.ability-grid > .perm-branch {
+.perm-grid > .perm-branch {
   min-width: 0;
   max-width: 100%;
 }
@@ -902,7 +902,7 @@ onMounted(() => {
   margin-left: 4px;
 }
 
-.ability-item {
+.perm-item {
   display: flex;
   align-items: flex-start;
   gap: 6px;
@@ -912,7 +912,7 @@ onMounted(() => {
   max-width: 100%;
 }
 
-.ability-name {
+.perm-name {
   line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -929,7 +929,7 @@ onMounted(() => {
   box-sizing: border-box;
 }
 
-.perm-menu .ability-name {
+.perm-menu .perm-name {
   flex: 0 0 auto;
   max-width: 100%;
   padding-top: 1px;
@@ -954,7 +954,7 @@ onMounted(() => {
 }
 
 @media (max-width: 900px) {
-  .ability-grid,
+  .perm-grid,
   .perm-children {
     grid-template-columns: minmax(0, 1fr);
   }

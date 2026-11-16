@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
@@ -97,10 +98,7 @@ def _module_yaml(mid: str) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _mobile_pages(mid: str) -> list[dict[str, str]]:
-    """Workbench pages from module.yaml ``exports.mobile``. Empty means the app root."""
-    data = _module_yaml(mid)
-    exports = data.get("exports") or {}
+def _pages_from_exports(mid: str, exports: Any) -> list[dict[str, str]]:
     raw_pages = exports.get("mobile") if isinstance(exports, dict) else None
     if not isinstance(raw_pages, list):
         return []
@@ -116,6 +114,12 @@ def _mobile_pages(mid: str) -> list[dict[str, str]]:
         icon = str(page.get("icon") or "").strip()
         pages.append({"id": pid, "label": label, "path": route, "icon": icon})
     return pages
+
+
+def _mobile_pages(mid: str) -> list[dict[str, str]]:
+    """Workbench pages from module.yaml ``exports.mobile``. Empty means the app root."""
+    data = _module_yaml(mid)
+    return _pages_from_exports(mid, data.get("exports") or {})
 
 
 def _page_href(base: str, mid: str, route: str) -> str:
@@ -156,9 +160,11 @@ def mobile_entries(request: Request) -> list[dict[str, Any]]:
     catalog = get_ui_catalog()
     base = public_module_gate(get_settings().modoor_module_gate) or str(request.base_url).rstrip("/")
     groups: list[dict[str, Any]] = []
+    seen: set[str] = set()
     for mid in discover_mobile_ids():
         if not _mobile_open(mid, enabled=enabled, allowed=allowed, catalog=catalog):
             continue
+        seen.add(mid)
         meta = catalog.get(mid) or {}
         name = _mobile_label(meta, mid)
         pages = _mobile_pages(mid) or [
@@ -175,6 +181,73 @@ def mobile_entries(request: Request) -> list[dict[str, Any]]:
                         "label": page["label"],
                         "href": _page_href(base, mid, page["path"]),
                         "icon": _page_icon(base, mid, page.get("icon") or ""),
+                    }
+                    for page in pages
+                ],
+            }
+        )
+    groups.extend(
+        _external_mobile_groups(seen=seen, enabled=enabled, allowed=allowed)
+    )
+    return groups
+
+
+def _entry_origin(entry_url: str) -> str:
+    parts = urlsplit(entry_url.strip())
+    if not parts.scheme or not parts.netloc:
+        return ""
+    return urlunsplit((parts.scheme, parts.netloc, "", "", ""))
+
+
+def _external_label(manifest: dict[str, Any], app_name: str, mid: str) -> str:
+    i18n = manifest.get("i18n") or {}
+    zh = i18n.get("zh-CN") if isinstance(i18n, dict) else None
+    if isinstance(zh, dict):
+        title = str(zh.get("app.label") or "").strip()
+        if title:
+            return title
+    ui = manifest.get("ui-web") or {}
+    if isinstance(ui, dict):
+        label = str(ui.get("label") or "").strip()
+        if label:
+            return label
+    return app_name or mid
+
+
+def _external_mobile_groups(
+    *,
+    seen: set[str],
+    enabled: set[str],
+    allowed: set[str] | None,
+) -> list[dict[str, Any]]:
+    """Registered external apps export the same mobile pages as on-disk modules."""
+    from modoor.platform.services import list_persisted
+
+    groups: list[dict[str, Any]] = []
+    for rec in list_persisted():
+        mid = str(rec.module_id or "").strip()
+        if not mid or mid in seen or mid not in enabled:
+            continue
+        if allowed is not None and mid not in allowed:
+            continue
+        manifest = rec.manifest or {}
+        pages = _pages_from_exports(mid, manifest.get("exports") or {})
+        if not pages:
+            continue
+        origin = _entry_origin(rec.entry_url)
+        if not origin:
+            continue
+        groups.append(
+            {
+                "group": _external_label(manifest, rec.app_name, mid),
+                "intro": str(manifest.get("summary") or "").strip(),
+                "fixed": "no",
+                "entry": [
+                    {
+                        "id": page["id"],
+                        "label": page["label"],
+                        "href": f"{origin}{MOB_MOUNT_PREFIX}{page['path']}",
+                        "icon": page.get("icon") or "",
                     }
                     for page in pages
                 ],

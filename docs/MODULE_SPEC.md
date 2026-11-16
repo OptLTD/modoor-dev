@@ -25,7 +25,7 @@
 | **Total** | 列表合计行数据（`totals`） |
 
 ```text
-module.yaml (menu / ui-web / ability)
+module.yaml (menu / ui-web / perms)
         │
         ▼
   webui routes  ── Page ── SchemaView（绑定 RecordDialog / RecordDrawer）
@@ -82,8 +82,8 @@ module/<module_id>/   或  inbuilt/<module_id>/
 | `ui-web` | `kind: app`，`base`，`entry`，`seqno`，`label` |
 | `exports.menus` | 导航项（见 §7） |
 | `exports.tools` / `exports.skills` | AI 面能力（可少于 UI 实体） |
-| `ability` | 建议每实体 `*.read` / `*.write` |
-| `i18n` | 至少 `zh-CN` / `en-US`：app、menus、abilities |
+| `perms` | 建议每实体 `*.read` / `*.write` |
+| `i18n` | 至少 `zh-CN` / `en-US`：app、menus、perms |
 
 **Fleet 样例（节选）：**
 
@@ -99,7 +99,7 @@ exports:
       label: Vehicles
       path: /fleet/vehicles
       seqno: 10
-ability:
+perms:
   - fleet.vehicle.read
   - fleet.vehicle.write
 ```
@@ -627,7 +627,7 @@ exports:
 自定义大屏、向导等可自建 Vue 页，但仍应：
 
 - 读写走同一 Record / Tool 契约；  
-- 菜单与 ability 注册完整。
+- 菜单与 perms 注册完整。
 
 ---
 
@@ -773,7 +773,7 @@ exports:
 ### 11.3 错误
 
 - 校验：`validation_error` + 可读 message。  
-- 权限：ability / forbidden。  
+- 权限：perms / forbidden。  
 - 领域冲突（库存不足等）：同样走 AppError，前端 toast。
 
 ---
@@ -863,7 +863,7 @@ UI 组件：`@modoor/widget`（`SchemaTable` / `RecordDialog` / `FilterPanel` / 
 
 ## 15. 清单：新模块最小交付
 
-- [ ] `module.yaml`（ui-web / menus / ability / i18n）  
+- [ ] `module.yaml`（ui-web / menus / perms / i18n）  
 - [ ] `domain.py` + `adapters.py`（search / upsert / delete / refers；编号分配）  
 - [ ] `models/index.json` + 每实体 `config` / `tables` / `inputs`  
 - [ ] `webui.py` + `webui` 路由（Page + Tabs）  

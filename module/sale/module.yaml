@@ -25,12 +25,11 @@ exports:
       path: /sale
       seqno: 10
 
-ability:
+perms:
   - sale.order.read
   - sale.order.write
   - sale.order.confirm
 
-risk_default: medium
 
 i18n:
   zh-CN:

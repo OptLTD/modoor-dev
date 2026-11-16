@@ -15,7 +15,7 @@ Module（契约包）—— 含仓库内模块与 external 运行时注册
   ├── 数据契约（models / migrations；外部可用 artifacts.models）
   ├── Tool 导出（exports.tools + artifacts.tools）
   ├── Skill 导出（exports.skills + artifacts.skills）
-  ├── 安全契约（ability / risk）
+  ├── 安全契约（perms / risk）
   ├── UI（ui-web → `/mod`；移动端 → `/mob`）
   ├── 可选事件
   └── 测试
@@ -32,7 +32,7 @@ Module（契约包）—— 含仓库内模块与 external 运行时注册
 
 | 谁 | 导出 / 发布什么 |
 |---|---|
-| **Module** | **Tools**（必）+ **Skills**（必）+ **Menus**（PC Shell）+ 可选 **ui-web** + models/ability… |
+| **Module** | **Tools**（必）+ **Skills**（必）+ **Menus**（PC Shell）+ 可选 **ui-web** + models/perms… |
 | **整合层** | 把 tools 编成 MCP；组装 PC Shell；**按需**从 models 派生 Resources |
 
 **Module 不直接对接外部 AI。**  
@@ -49,7 +49,7 @@ inbuilt/<id>/ 或 module/<id>/
   migrations/           # 有模型变更则必填
   tools/                # 可选：无 AI tools 时可空（纯 UI demo 等）
   skills/               # 有 tools 则建议有 Skill
-  ability/              # 能力点与默认角色映射
+  perms/                # 权限点与默认角色映射
   ui/                   # 可选：后端 JSON API（register）
     web.py
   # PC 壳内置视图：webui/src/views/<id>/（routes.ts + ModuleShell）
@@ -258,9 +258,9 @@ exports:
 | `summary` | 给人 / Router 的短描述 |
 | `exports.tools` | 显式 L1 tool 名单（可 `[]`；**有 AI 能力时必填非空**） |
 | `exports.skills` | 显式 Skill 名单（可 `[]`） |
-| `ability` | 本模块能力点（可 `[]`） |
+| `perms` | 本模块权限点（可 `[]`） |
 
-可选：`events`、`category`、`risk_default`、`ui-web.*`、`exports.menus`、`exports.views`、`exports.actions`。  
+可选：`events`、`category`、`ui-web.*`、`exports.menus`、`exports.views`、`exports.actions`。  
 **不要求** `exports.resources` / `exports.prompts`。  
 移动端没有单独的 manifest 字段：有 `mobile/<id>/` 就挂到 `/mob/<id>/`。
 
@@ -301,7 +301,7 @@ Module.skills ──发布──▶  Skill Catalog      （给外部 AI 加载�
 | `description` | 给 Agent 的用途说明（稳定、无实现细节） |
 | `input_schema` | JSON Schema（严格） |
 | `output_schema` | JSON Schema（建议必填） |
-| `ability` | 执行所需能力点 |
+| `perms` | 执行所需权限点 |
 | `risk` | `low` \| `medium` \| `high` |
 | `idempotency` | 是否幂等；非幂等应支持 idempotency key（建议） |
 | `side_effects` | `read` \| `write` \| `destructive` |
@@ -376,9 +376,9 @@ Skill = **怎么用 MCP 完成一类任务**，不是第二套 API。
 - `@extend` 他模块模型时：必须 `depends` 对方，并声明 extend 点
 - 只读查询优先用显式 read tools（如 `sale.get_order`），不依赖模块自建 Resource 导出
 
-### 6.2 Ability
+### 6.2 Perms
 
-- 每个 L1 Tool 绑定至少一种 ability
+- 每个 L1 Tool 绑定至少一种 perms
 - 整合层在 MCP `call` 前强制校验；校验基于 **ctx**（`tenant`、`user_id`，及可选 `team_id`）
 - L0 Meta tools 使用独立高权限（如 `meta.module.manage`）
 
@@ -420,7 +420,7 @@ Tool 实现只消费 ctx，不得自行解析凭证或旁路租户隔离。
 
 - [ ] `module.yaml` 字段完整，depends 可解
 - [ ] `exports.tools` ⊆ 实际实现且均可生成 JSON Schema
-- [ ] 每个 export tool 有 ability + risk
+- [ ] 每个 export tool 有 perms + risk
 - [ ] 每个 Skill 引用的 tools 均在允许集合内
 - [ ] `private/` 下无符号出现在 exports
 - [ ] migrations 与 version 一致
@@ -447,7 +447,7 @@ exports:
   skills:
     - sale.create_and_confirm_order
 
-ability:
+perms:
   - sale.order.read
   - sale.order.write
   - sale.order.confirm

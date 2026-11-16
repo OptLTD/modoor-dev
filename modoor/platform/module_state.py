@@ -62,7 +62,7 @@ def _manifest_actived(data: dict[str, Any]) -> bool:
 
 
 def _menu_access_tree(raw: Any) -> list[dict[str, Any]]:
-    """Slim menu tree kept for role permissions. ``access`` lists ability codes."""
+    """Slim menu tree kept for role permissions. ``access`` lists perm codes."""
     if not isinstance(raw, list):
         return []
     out: list[dict[str, Any]] = []
@@ -105,7 +105,7 @@ def discover_manifests(settings: Settings | None = None) -> list[dict[str, Any]]
             label = text(ui.get("label")) or mid
             order = seqno(ui.get("seqno"), 1000)
             tags = texts(data.get("tags"))
-            # Do not auto-append kind / risk_default / pkg — they clutter filter chips;
+            # Do not auto-append kind / pkg — they clutter filter chips;
             # origin is exposed separately as inbuilt|module|lightapp.
             actived = _manifest_actived(data)
             exports = (data.get("exports") or {}).get("menus")
@@ -117,11 +117,10 @@ def discover_manifests(settings: Settings | None = None) -> list[dict[str, Any]]
                     "kind": kind,
                     "seqno": order,
                     "actived": actived,
+                    "perms": texts(data.get("perms")),
+                    "menus": _menu_access_tree(exports),
                     "version": text(data.get("version")),
                     "summary": text(data.get("summary")),
-                    "risk_default": text(data.get("risk_default")),
-                    "ability": texts(data.get("ability")),
-                    "menus": _menu_access_tree(exports),
                     "depends": list(data.get("depends") or []),
                     "tools": (data.get("exports") or {}).get("tools") or [],
                     "skills": (data.get("exports") or {}).get("skills") or [],
@@ -323,8 +322,7 @@ def list_modules(
             "version": text(mfest.get("version")),
             "summary": mfest.get("summary") or "",
             "tags": ["external"],
-            "risk_default": text(mfest.get("risk_default")),
-            "ability": texts(mfest.get("ability")),
+            "perms": texts(mfest.get("perms")),
             "depends": list(mfest.get("depends") or []),
             "actived": _manifest_actived(mfest),
             "tools": (mfest.get("exports") or {}).get("tools") or [],

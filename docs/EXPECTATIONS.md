@@ -117,7 +117,7 @@
 | 层 | 说明 |
 |---|---|
 | **`ui-web`** | 模块 `app`（`resolve_entry`）/ `external`；登录为平台 template；见 MODULE_CONTRACT §2.1。公开地址 `/mod/<id>/` |
-| **`mob`** | `mobile/<id>/` 里的页面，公开地址 `/mob/<id>/`。与桌面共用同一套 tools / skills / ability，不另开业务 API |
+| **`mob`** | `mobile/<id>/` 里的页面，公开地址 `/mob/<id>/`。与桌面共用同一套 tools / skills / perms，不另开业务 API |
 
 不设 `ui-app`。原生安装、扫码、GPS、离线不在这一层里。
 

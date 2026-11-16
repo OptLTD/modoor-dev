@@ -1,14 +1,14 @@
 # Schema 契约（业务模型约定）
 
 > 约定 Module 内**业务模型的 UI / 解释层**如何声明字段、分组、关联与视图元数据。  
-> 设计参考 option-worth `data/bundles`（config / tables / inputs），适配 Modoor 的 Module + `ability` + `ui-web`。  
+> 设计参考 option-worth `data/bundles`（config / tables / inputs），适配 Modoor 的 Module + `perms` + `ui-web`。  
 > **不替换**现有 `domain.py`（ORM / 落库）；二者**双写并存**，职责不同（见 §0）。
 
 ---
 
 ## 0. 双层约定（domain + schema）
 
-AI-first 主路径是 **读写与分析**（Tools / Skills / MCP）；**授权与危险操作确认仍靠人**（ability + `needs_confirmation` + 宿主确认 UI）。
+AI-first 主路径是 **读写与分析**（Tools / Skills / MCP）；**授权与危险操作确认仍靠人**（perms + `needs_confirmation` + 宿主确认 UI）。
 
 | 层 | 载体 | 负责什么 | 不负责什么 |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Module ──┤
 
 1. 改业务字段时：**domain 与 config 一起改**（物理列 ↔ schema 字段键对齐）。  
 2. Tool 的 input/output 以 **domain 行为**为准；schema 用于说明与 UI，二者语义应对齐，但不互相生成对方（本阶段不强求 codegen）。  
-3. `tables` / `inputs` 约束的是 **人机界面与可编辑边界**，不是 MCP 鉴权；鉴权仍是 ability + 人工确认。  
+3. `tables` / `inputs` 约束的是 **人机界面与可编辑边界**，不是 MCP 鉴权；鉴权仍是 perms + 人工确认。  
 4. Agent 写库仍只走 `exports.tools`；可读 schema / describe 辅助分析，**禁止**按 schema 直连猜表。
 
 ---
@@ -326,7 +326,7 @@ module/<module_id>/ 或 inbuilt/<module_id>/
 ## 6. 视图：`tables.json` / `inputs.json`
 
 `tables` / `inputs` 是对 **UI 与人机数据边界** 的约束（展示哪些列、默认筛什么、表单可改什么），  
-**不是** MCP 授权模型。AI 侧读写分析走 tools；授权与高风险确认仍靠 **ability + 人**。
+**不是** MCP 授权模型。AI 侧读写分析走 tools；授权与高风险确认仍靠 **perms + 人**。
 
 供模块 `webui`（及 template 自研页）消费；对 AI 可作为「人通常怎么看/怎么填」的说明，可选。
 
@@ -379,14 +379,14 @@ module/<module_id>/ 或 inbuilt/<module_id>/
 
 ---
 
-## 7. 与 domain / Tools / Ability / UI 的关系
+## 7. 与 domain / Tools / Perms / UI 的关系
 
 ```text
 domain.py + migrations     → 落库真相、事务、tenant
 models/*/config.json       → 字段解释（给人 / AI describe）
 models/*/tables|inputs     → UI 与录入/列表约束
 exports.tools + Skills     → AI 读写分析主路径
-ability + confirmation     → 人授权 / 高风险确认
+perms + confirmation       → 人授权 / 高风险确认
 ```
 
 规则：

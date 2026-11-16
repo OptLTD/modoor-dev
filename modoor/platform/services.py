@@ -40,9 +40,8 @@ def _empty_manifest(module_id: str, app_name: str = "") -> dict[str, Any]:
         "version": "0.0.0",
         "depends": [],
         "summary": "",
-        "exports": {"tools": [], "skills": [], "menus": [], "jobs": []},
-        "ability": [],
-        "risk_default": "medium",
+		"exports": {"tools": [], "skills": [], "menus": [], "mobile": [], "jobs": []},
+        "perms": [],
         "ui-web": {
             "kind": "external",
             "label": app_name or module_id,
@@ -56,9 +55,7 @@ def _norm_manifest(raw: dict[str, Any] | None, *, module_id: str, app_name: str)
     mid = str(raw.get("id") or module_id).strip() or module_id
     exports_in = dict(raw.get("exports") or {})
     ui_in = dict(raw.get("ui-web") or {})
-    ability = raw.get("ability")
-    if ability is None:
-        ability = raw.get("permissions") or []
+    perms = raw.get("perms") or []
     return {
         "id": mid,
         "version": str(raw.get("version") or "0.0.0"),
@@ -68,10 +65,12 @@ def _norm_manifest(raw: dict[str, Any] | None, *, module_id: str, app_name: str)
             "tools": [str(x) for x in (exports_in.get("tools") or [])],
             "skills": [str(x) for x in (exports_in.get("skills") or [])],
             "menus": list(exports_in.get("menus") or []),
+            "mobile": list(exports_in.get("mobile") or []),
             "jobs": list(exports_in.get("jobs") or []),
         },
-        "ability": [str(x) for x in (ability or [])],
-        "risk_default": str(raw.get("risk_default") or "medium"),
+        "perms": [str(x) for x in (perms or [])],
+        "i18n": raw.get("i18n") if isinstance(raw.get("i18n"), dict) else {},
+        "tags": [str(x) for x in (raw.get("tags") or [])],
         "ui-web": {
             "kind": "external",
             "label": ui_in.get("label") or app_name or mid,
@@ -93,7 +92,7 @@ def _norm_tool(item: dict[str, Any]) -> dict[str, Any] | None:
         "description": str(item.get("description") or ""),
         "input_schema": item.get("input_schema") or {"type": "object", "properties": {}},
         "output_schema": item.get("output_schema"),
-        "ability": item.get("ability") or item.get("permission"),
+        "perms": item.get("perms") or [],
         "risk": item.get("risk") or "medium",
         "idempotency": bool(item.get("idempotency", False)),
         "side_effects": item.get("side_effects") or "read",
