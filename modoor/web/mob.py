@@ -107,7 +107,8 @@ def _pages_from_exports(mid: str, exports: Any) -> list[dict[str, str]]:
         if not isinstance(page, dict):
             continue
         route = str(page.get("path") or "").strip()
-        if not route.startswith("/") or route == "/":
+        absolute = route.startswith(("http://", "https://"))
+        if not absolute and (not route.startswith("/") or route == "/"):
             continue
         pid = str(page.get("id") or "").strip() or f"{mid}{route.replace('/', '.')}"
         label = str(page.get("label") or "").strip() or pid
@@ -235,22 +236,31 @@ def _external_mobile_groups(
         if not pages:
             continue
         origin = _entry_origin(rec.entry_url)
-        if not origin:
+        entries: list[dict[str, Any]] = []
+        for page in pages:
+            path = page["path"]
+            if path.startswith(("http://", "https://")):
+                href = path
+            elif origin:
+                href = f"{origin}{MOB_MOUNT_PREFIX}{path}"
+            else:
+                continue
+            entries.append(
+                {
+                    "id": page["id"],
+                    "label": page["label"],
+                    "href": href,
+                    "icon": page.get("icon") or "",
+                }
+            )
+        if not entries:
             continue
         groups.append(
             {
                 "group": _external_label(manifest, rec.app_name, mid),
                 "intro": str(manifest.get("summary") or "").strip(),
                 "fixed": "no",
-                "entry": [
-                    {
-                        "id": page["id"],
-                        "label": page["label"],
-                        "href": f"{origin}{MOB_MOUNT_PREFIX}{page['path']}",
-                        "icon": page.get("icon") or "",
-                    }
-                    for page in pages
-                ],
+                "entry": entries,
             }
         )
     return groups

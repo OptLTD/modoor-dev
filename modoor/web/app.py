@@ -561,11 +561,39 @@ def switch_tenant_form(request: Request, tenant_id: int = Form(...)):
     return response
 
 
+def _external_return_url(home: str, requested: str) -> str:
+    """Stay on the registered app. Only /mob and /mod on that origin may replace the home."""
+    from posixpath import normpath
+    from urllib.parse import parse_qsl, urlencode, urlparse, urlunsplit
+
+    asked = urlparse((requested or "").strip())
+    base = urlparse(home)
+    if asked.scheme not in ("http", "https"):
+        return home
+    if (asked.scheme, (asked.hostname or "").lower(), asked.port) != (
+        base.scheme,
+        (base.hostname or "").lower(),
+        base.port,
+    ):
+        return home
+    path = normpath(asked.path or "/")
+    if path != "/mob" and not path.startswith("/mob/") and path != "/mod" and not path.startswith("/mod/"):
+        return home
+    query = [(k, v) for k, v in parse_qsl(asked.query, keep_blank_values=True) if k != "modoor_ticket"]
+    return urlunsplit((asked.scheme, asked.netloc, path, urlencode(query), ""))
+
+
 @app.get("/go/{module_id}")
 def launch_module(request: Request, module_id: str):
     user = kit.current_user(request)
     if user is None:
-        return RedirectResponse(f"/login?next=/go/{module_id}", status_code=303)
+        from urllib.parse import quote
+
+        go = f"/go/{module_id}"
+        nxt = (request.query_params.get("next") or "").strip()
+        if nxt:
+            go = f"{go}?next={quote(nxt, safe='')}"
+        return RedirectResponse(f"/login?next={quote(go, safe='')}", status_code=303)
     meta = get_module_meta(module_id)
     if not meta:
         raise HTTPException(status_code=404, detail="module not found")
@@ -596,6 +624,7 @@ def launch_module(request: Request, module_id: str):
     if meta.get("kind") == "external" or meta.get("source") == "external":
         if not target or not str(target).startswith("http"):
             raise HTTPException(status_code=503, detail="external app offline")
+        target = _external_return_url(target, request.query_params.get("next") or "")
         ticket = issue_ticket(user_id=user.id, tenant=user.tenant)
         sep = "&" if "?" in target else "?"
         target = f"{target}{sep}modoor_ticket={ticket}"

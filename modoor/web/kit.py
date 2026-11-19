@@ -186,7 +186,7 @@ class ShellKit:
             path = urlparse(raw).path or "/"
         else:
             path = (raw.split("?", 1)[0] or "/").strip() or "/"
-            href = path
+            href = raw if path.startswith("/go/") else path
         if path in ("/", "/welcome", "/login"):
             path = "/"
         if path == "/home" or path.startswith("/home/") or path == "/profile":

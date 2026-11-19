@@ -125,15 +125,20 @@ def test_mob_login_home_lists_freight(client: TestClient):
                 "i18n": {"zh-CN": {"app.label": "车辆监控"}},
                 "exports": {
                     "mobile": [
-                        {"id": "iot.monitor", "label": "实时位置", "path": "/monitor"},
+                        {"id": "modoor-iot.monitor", "label": "实时位置", "path": "/monitor"},
+                        {
+                            "id": "modoor-iot.plan",
+                            "label": "运输计划",
+                            "path": "http://127.0.0.1:8088/mob/plan",
+                        },
                     ],
                     "menus": [
                         {
-                            "id": "iot.mobile",
+                            "id": "modoor-iot.mobile",
                             "label": "车辆监控",
                             "items": [
                                 {
-                                    "id": "iot.monitor",
+                                    "id": "modoor-iot.monitor",
                                     "label": "实时位置",
                                     "access": ["modoor-iot.monitor.read"],
                                 }
@@ -149,8 +154,17 @@ def test_mob_login_home_lists_freight(client: TestClient):
     home = client.get("/api/mob/home")
     groups = home.json()["entries"]
     iot = next(item for item in groups if item["group"] == "车辆监控")
-    monitor = next(item for item in iot["entry"] if item["id"] == "iot.monitor")
+    monitor = next(item for item in iot["entry"] if item["id"] == "modoor-iot.monitor")
     assert monitor["href"] == "http://127.0.0.1:8088/mob/monitor"
+    plan = next(item for item in iot["entry"] if item["id"] == "modoor-iot.plan")
+    assert plan["href"] == "http://127.0.0.1:8088/mob/plan"
+    from modoor.web.app import _external_return_url
+
+    home = "http://127.0.0.1:8088/mod/monitor"
+    assert _external_return_url(home, "http://127.0.0.1:8088/mob/plan") == (
+        "http://127.0.0.1:8088/mob/plan"
+    )
+    assert _external_return_url(home, "http://evil.example/mob/plan") == home
     assert freight["group"] in {item["group"] for item in groups}
 
     device = client.put(
