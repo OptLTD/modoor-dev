@@ -118,7 +118,8 @@ from modoor.runtime.mcp_http import mount_http_mcp
 mount_http_mcp(app)
 register_agent_routes(app)
 
-_LOGO_PNG = Path(__file__).resolve().parents[2] / "logo.png"
+# 网页图标和 32/40px 展示用。根目录 logo.png 是 1254px 原图，不走这个地址。
+_LOGO_PNG = Path(__file__).resolve().parent / "static" / "logo.png"
 
 kit = get_kit()
 register_module_web(app, kit)
