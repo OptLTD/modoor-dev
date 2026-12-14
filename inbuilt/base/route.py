@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from modoor.core.db import session_scope
@@ -87,13 +87,33 @@ class TableUpsert(BaseModel):
     data: Any = None
 
 
+def _user_for_list(request: Request):
+    """员工列表给已登录用户，也给外部应用带来的 modoor 票据。"""
+    user = kit().current_user(request)
+    if user is not None:
+        return user
+    ticket = request.headers.get("X-Modoor-Ticket") or request.query_params.get("ticket")
+    if ticket:
+        from modoor.platform.tickets import verify_ticket
+
+        payload = verify_ticket(ticket)
+        if payload:
+            with session_scope() as session:
+                found = base_domain.load_user(
+                    session, payload["user_id"], tenant=payload["tenant"]
+                )
+                if found is not None and found.active:
+                    return kit().detach_user(session, found)
+    raise HTTPException(status_code=401, detail="login required")
+
+
 @router.get("/users")
 def api_list_users(
     request: Request,
     q: str | None = None,
     team_id: int | None = None,
 ) -> dict[str, Any]:
-    user = require_user(request)
+    user = _user_for_list(request)
     with session_scope() as session:
         return base_domain.list_users(
             session, ctx_of(user), q=q, team_id=team_id, limit=200
