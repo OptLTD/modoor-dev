@@ -61,6 +61,8 @@ def _invoke(tool_name: str, arguments: dict[str, Any], *, readonly: bool) -> str
             "Accept": "application/json",
             "X-API-Key": settings.modoor_api_key,
         }
+        if ctx.tenant > 0:
+            headers["X-Modoor-Tenant"] = str(ctx.tenant)
         try:
             with httpx.Client(timeout=15.0) as client:
                 resp = client.post(invoke_url, json=payload, headers=headers)

@@ -129,6 +129,7 @@ def test_tms_iot_tools_mount_as_first_class_mcp(db):
     args, kwargs = instance.post.call_args
     assert args[0] == "http://127.0.0.1:8088/modoor/tools/tms-iot.list_devices"
     assert kwargs["headers"]["X-API-Key"] == "test-key"
+    assert int(kwargs["headers"]["X-Modoor-Tenant"]) > 0
 
 
 def test_unknown_external_tool_not_mounted(db):
